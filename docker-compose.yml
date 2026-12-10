@@ -1,0 +1,33 @@
+# One command to run everything:  docker compose up --build
+# Then open http://localhost:3000 . Put GEMINI_API_KEY and JWT_SECRET in a
+# .env file next to this one (see .env.example).
+
+services:
+  api:
+    build: ./backend
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - GEMINI_EMBED_MODEL=${GEMINI_EMBED_MODEL:-text-embedding-004}
+      - GEMINI_CHAT_MODEL=${GEMINI_CHAT_MODEL:-gemini-2.0-flash}
+      - JWT_SECRET=${JWT_SECRET}
+      - DATA_DIR=/data
+      - CORS_ORIGIN=http://localhost:3000
+    volumes:
+      - api-data:/data
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:4000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  api-data:

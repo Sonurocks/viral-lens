@@ -1,0 +1,30 @@
+# Render blueprint for the backend API. Deploy the frontend on Vercel pointing
+# NEXT_PUBLIC_API_URL at this service's URL.
+services:
+  - type: web
+    name: viral-lens-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /data
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: GEMINI_EMBED_MODEL
+        value: text-embedding-004
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-2.0-flash
