@@ -27,8 +27,6 @@ export default function ChatPage() {
       .catch(() => router.replace("/login"));
   }, [router, loadDocuments]);
 
-  // A freshly uploaded document indexes server-side; poll briefly so its status
-  // flips from "processing" to "ready" without a manual refresh.
   useEffect(() => {
     if (!documents.some((d) => d.status === "processing")) return;
     const timer = setInterval(loadDocuments, 2000);

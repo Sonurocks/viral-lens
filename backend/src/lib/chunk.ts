@@ -7,8 +7,6 @@ export interface Chunk {
   content: string;
 }
 
-// A short, heading-like line: title case or ALL CAPS, not too long, no trailing
-// period. Used only as a hint for citations, so a loose guess is fine.
 function looksLikeHeading(line: string): boolean {
   const t = line.trim();
   if (t.length < 3 || t.length > 80) return false;
@@ -28,7 +26,7 @@ function splitText(text: string, size: number, overlap: number): string[] {
   let start = 0;
   while (start < clean.length) {
     let end = Math.min(start + size, clean.length);
-    // Prefer to break on a paragraph or line boundary near the limit.
+
     if (end < clean.length) {
       const window = clean.slice(start, end);
       const breakAt = Math.max(window.lastIndexOf("\n\n"), window.lastIndexOf("\n"));
@@ -47,7 +45,7 @@ export function chunkPages(pages: PdfPage[]): Chunk[] {
   let currentSection: string | null = null;
 
   for (const { page, text } of pages) {
-    // Track the most recent heading seen so each chunk carries a section hint.
+
     for (const line of text.split("\n")) {
       if (looksLikeHeading(line)) currentSection = line.trim();
     }

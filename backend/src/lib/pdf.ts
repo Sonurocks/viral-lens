@@ -1,7 +1,3 @@
-// Extract text from a PDF one page at a time, reconstructing lines and rough
-// column structure from the text-item coordinates. This keeps tables readable
-// instead of collapsing every cell into one run-on paragraph.
-
 export interface PdfPage {
   page: number;
   text: string;
@@ -14,7 +10,6 @@ interface Item {
   w: number;
 }
 
-// pdfjs ships as ESM; load it lazily so this CommonJS build stays simple.
 async function loadPdfjs() {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   return pdfjs;
@@ -23,7 +18,6 @@ async function loadPdfjs() {
 function rowsToText(items: Item[]): string {
   if (items.length === 0) return "";
 
-  // Group items into lines by y-position (PDF y grows upward).
   items.sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: Item[][] = [];
   const yTolerance = 3;
@@ -40,8 +34,7 @@ function rowsToText(items: Item[]): string {
       let prevEnd = line[0].x;
       for (const item of line) {
         const gap = item.x - prevEnd;
-        // A wide horizontal gap between items usually means a column break in a
-        // table; mark it so the structure survives into the chunk text.
+
         if (text && gap > 20) text += "   |   ";
         else if (text && gap > 2) text += " ";
         text += item.str;

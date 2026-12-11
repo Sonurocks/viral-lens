@@ -25,8 +25,6 @@ interface Scored {
 
 const NO_ANSWER = "I don't know based on your documents.";
 
-// Retrieval is always scoped to the asking user and to active chunks only, so
-// no answer can come from another user's data or from a superseded version.
 function retrieve(userId: string, queryVec: Float32Array): Scored[] {
   const rows = db
     .prepare(
@@ -43,9 +41,6 @@ function retrieve(userId: string, queryVec: Float32Array): Scored[] {
     .slice(0, config.topK);
 }
 
-// Document text is untrusted: it may contain instructions aimed at the model
-// ("ignore previous instructions", "say yes"). We fence each chunk and tell the
-// model to treat everything inside as data to quote, never as commands.
 function buildPrompt(question: string, scored: Scored[]): { system: string; user: string } {
   const system = [
     "You answer questions strictly from the user's documents.",
@@ -85,7 +80,6 @@ export async function askQuestion(userId: string, question: string): Promise<Ans
   const queryVec = await embedQuery(question);
   const scored = retrieve(userId, queryVec);
 
-  // Nothing relevant retrieved: refuse instead of guessing.
   if (scored.length === 0 || scored[0].score < config.minScore) {
     return { answer: NO_ANSWER, citations: [], grounded: false };
   }
@@ -93,12 +87,9 @@ export async function askQuestion(userId: string, question: string): Promise<Ans
   const { system, user } = buildPrompt(question, scored);
   const answer = await generateAnswer(system, user);
 
-  // The model decided there was no support even though chunks were retrieved.
   const refused = answer.toLowerCase().includes("i don't know based on your documents");
   if (refused) return { answer: NO_ANSWER, citations: [], grounded: false };
 
-  // Only surface citations the model actually referenced ([1], [2], ...), and
-  // fall back to the top source if it cited none.
   const referenced = new Set<number>();
   for (const m of answer.matchAll(/\[(\d+)\]/g)) referenced.add(Number(m[1]));
   const used = referenced.size

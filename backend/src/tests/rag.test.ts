@@ -3,15 +3,11 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// Point the app at a throwaway data dir and give it the env it needs before any
-// app module (which reads config at import) is loaded.
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "viral-lens-test-"));
 process.env.DATA_DIR = tmpDir;
 process.env.JWT_SECRET = "test-secret";
 process.env.GEMINI_API_KEY = "test-key";
 
-// Deterministic, offline stand-ins for the model. Each text maps to a vector
-// based on which keyword it contains, so cosine similarity is predictable.
 function vectorFor(text: string): Float32Array {
   const t = text.toLowerCase();
   const refund = t.includes("refund") ? 1 : 0;
@@ -23,14 +19,13 @@ function vectorFor(text: string): Float32Array {
 vi.mock("../lib/gemini", () => ({
   embedTexts: vi.fn(async (texts: string[]) => texts.map(vectorFor)),
   embedQuery: vi.fn(async (text: string) => vectorFor(text)),
-  // Echo the sources back so tests can assert what the model was given.
+
   generateAnswer: vi.fn(async (_system: string, user: string) => {
     if (user.includes("refund")) return "The refund window is 30 days [1].";
     return "I don't know based on your documents.";
   }),
 }));
 
-// Skip real PDF parsing; feed pages straight through.
 vi.mock("../lib/pdf", () => ({
   extractPdf: vi.fn(async (buf: Buffer) => {
     const text = buf.toString("utf8");
@@ -38,8 +33,6 @@ vi.mock("../lib/pdf", () => ({
   }),
 }));
 
-// Loaded in beforeAll so the env vars above are in place before each module
-// reads config at import time.
 let docService: typeof import("../services/document.service");
 let ragService: typeof import("../services/rag.service");
 let authService: typeof import("../services/auth.service");
@@ -64,7 +57,7 @@ describe("per-user isolation", () => {
 
     const answer = await ragService.askQuestion(alice.id, "What is the refund window?");
     expect(answer.grounded).toBe(true);
-    // Every citation must belong to Alice's document, not Bob's.
+
     for (const c of answer.citations) {
       expect(c.documentName).toBe("policy.pdf");
     }
@@ -84,7 +77,7 @@ describe("versioning", () => {
     expect(active[0].version).toBe(2);
 
     const answer = await ragService.askQuestion(user.id, "What is the refund window?");
-    // Citation snippet should come from v2 (30 days), never v1 (7 days).
+
     expect(answer.citations[0].snippet).toContain("30 days");
     expect(answer.citations.some((c) => c.snippet.includes("7 days"))).toBe(false);
   });
@@ -119,12 +112,12 @@ describe("refuses when nothing relevant", () => {
 });
 
 afterAll(async () => {
-  // Close the SQLite handle before deleting, or Windows keeps the file locked.
+
   const { db } = await import("../db");
   db.close();
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   } catch {
-    // Temp dir; OS cleanup will handle it if a handle is still settling.
+
   }
 });
