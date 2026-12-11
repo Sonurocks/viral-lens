@@ -45,10 +45,6 @@ export function getDocument(userId: string, docId: string): DocumentRow | undefi
     .get(docId, userId) as DocumentRow | undefined;
 }
 
-// Re-uploading a file with the same name creates a new version. The previous
-// active version (and its chunks) is flipped inactive so retrieval can never
-// pull an answer from stale content. We keep the old rows for an audit trail;
-// a hard delete is a separate, explicit action.
 function supersedePrevious(userId: string, name: string): number {
   const prev = db
     .prepare("SELECT MAX(version) AS v FROM documents WHERE user_id = ? AND name = ?")
@@ -133,8 +129,6 @@ export async function ingestDocument(
   return toView(getDocument(userId, docId)!);
 }
 
-// A real delete: the file on disk, every chunk and its embedding, and the
-// document row. Scoped to the owner so one user can never delete another's data.
 export function deleteDocument(userId: string, docId: string): boolean {
   const doc = getDocument(userId, docId);
   if (!doc) return false;
@@ -147,7 +141,7 @@ export function deleteDocument(userId: string, docId: string): boolean {
   try {
     if (fs.existsSync(doc.file_path)) fs.unlinkSync(doc.file_path);
   } catch {
-    // File already gone; the DB rows are what matter for retrieval.
+
   }
   return true;
 }

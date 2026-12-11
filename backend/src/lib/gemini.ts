@@ -15,14 +15,11 @@ async function callGemini(path: string, body: unknown): Promise<any> {
   return res.json();
 }
 
-// Embeds many texts. Gemini's batch endpoint keeps order, so results line up
-// with the input array one-to-one.
 export async function embedTexts(texts: string[]): Promise<Float32Array[]> {
   if (texts.length === 0) return [];
   const model = `models/${config.gemini.embedModel}`;
   const out: Float32Array[] = [];
 
-  // Batch in groups to stay well under request-size limits.
   const batchSize = 100;
   for (let i = 0; i < texts.length; i += batchSize) {
     const slice = texts.slice(i, i + batchSize);

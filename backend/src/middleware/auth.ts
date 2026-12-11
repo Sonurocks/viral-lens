@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import { verifyToken, type AuthUser } from "../services/auth.service";
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
+
   namespace Express {
     interface Request {
       user?: AuthUser;

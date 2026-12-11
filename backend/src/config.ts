@@ -26,10 +26,10 @@ export const config = {
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean),
-  // Retrieval knobs
+
   chunkSize: 1200,
   chunkOverlap: 200,
   topK: 6,
-  // Below this cosine score we treat retrieval as "nothing relevant found".
+
   minScore: 0.55,
 } as const;

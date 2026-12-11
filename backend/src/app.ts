@@ -23,7 +23,6 @@ export function createApp() {
   app.use("/api/documents", documentRouter);
   app.use("/api/chat", chatRouter);
 
-  // Central error handler so route handlers can throw freely.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error(err);
     const message = err instanceof Error ? err.message : "Something went wrong";
