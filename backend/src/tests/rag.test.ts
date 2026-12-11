@@ -38,9 +38,17 @@ vi.mock("../lib/pdf", () => ({
   }),
 }));
 
-const docService = await import("../services/document.service");
-const ragService = await import("../services/rag.service");
-const authService = await import("../services/auth.service");
+// Loaded in beforeAll so the env vars above are in place before each module
+// reads config at import time.
+let docService: typeof import("../services/document.service");
+let ragService: typeof import("../services/rag.service");
+let authService: typeof import("../services/auth.service");
+
+beforeAll(async () => {
+  docService = await import("../services/document.service");
+  ragService = await import("../services/rag.service");
+  authService = await import("../services/auth.service");
+});
 
 async function freshUser(email: string) {
   return authService.signup(email, "password123");
@@ -110,6 +118,13 @@ describe("refuses when nothing relevant", () => {
   });
 });
 
-afterAll(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+afterAll(async () => {
+  // Close the SQLite handle before deleting, or Windows keeps the file locked.
+  const { db } = await import("../db");
+  db.close();
+  try {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  } catch {
+    // Temp dir; OS cleanup will handle it if a handle is still settling.
+  }
 });
