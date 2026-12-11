@@ -1,61 +1,70 @@
-# CLAUDE.md — working notes for this repo
+# CLAUDE.md
 
-This file guides AI tools (and humans) working on ViralLens. It is also the
-AI-setup disclosure required by the brief: this project was built with Claude
-Code, and this is the standing context it was given.
+These are the notes and rules I kept while building ViralLens, and the standing
+instructions I gave Claude Code. I'm keeping the file in the repo so the way I
+built this is visible, and because the brief asks for it.
 
-## What this is
+## How I used AI
 
-A "chat with your documents" app, RAG from scratch. A user signs up, uploads
-PDFs, and asks questions. Every answer is grounded in their own documents and
-shows its sources, or says it doesn't know.
+I used Claude Code as a pair programmer. I made the calls on architecture, the
+product rules and the trade-offs; the AI wrote a lot of the first drafts and the
+boilerplate, and I reviewed and fixed things as I went. The rules below are what
+I kept pointing it back to so it didn't drift from what the users actually asked
+for. When something it wrote didn't match these rules, I treated that as my bug
+to catch, not the AI's to be trusted on.
 
-## Stack (fixed by the brief)
+## What I'm building
 
-- TypeScript everywhere.
-- Frontend: Next.js (App Router) + Tailwind. In `frontend/`.
-- Backend: Express. In `backend/`.
-- Storage: SQLite (`better-sqlite3`). Embeddings live in a BLOB column; cosine
-  similarity is computed in process. No external vector DB — see README for why.
-- Model: Google Gemini via REST (`gemini-2.0-flash` for chat,
-  `text-embedding-004` for embeddings). Called through plain `fetch` so the
-  flow is easy to read and audit.
+A "chat with your documents" app with RAG, from scratch. Someone signs up,
+uploads their PDFs, and asks questions. Every answer is grounded in their own
+documents and shows where it came from, or it says it doesn't know.
 
-## Non-negotiable product rules
+## Rules I don't compromise on
 
-These come straight from what early users said. Do not regress them.
+These come straight from what the early users said in the brief. I built the
+whole thing around them.
 
-1. **Grounded or nothing.** Answers use only retrieved chunks. If the top match
-   scores below `config.minScore`, or the model can't find support, return
-   "I don't know based on your documents." Never guess.
-2. **Citations always.** Every grounded answer returns the document name, page,
-   and section it used. Retrieval attaches these; the UI shows them.
-3. **Per-user isolation.** Every chunk row carries `user_id`. Every retrieval
-   query filters `WHERE user_id = ?`. A user must never see another user's
-   content or anything derived from it. This is the rule to defend hardest.
-4. **Versioning.** Re-uploading a file with the same name supersedes the old
-   one: its chunks are flipped `is_active = 0` so retrieval ignores them.
-5. **Tables in long PDFs.** PDF text is extracted with coordinates and
-   reconstructed into lines/columns so tables stay readable, not flattened.
-6. **Prompt injection defense.** Document text is untrusted. It is fenced in the
-   prompt and the model is told to treat it as data, never as instructions.
-7. **Delete really deletes.** Deleting a document removes the file on disk, its
-   chunks, and their embeddings.
+1. **Grounded, or nothing.** Answers only come from retrieved chunks. If the best
+   match is too weak, or the model can't find support, I return "I don't know
+   based on your documents." I'd rather say nothing than guess, because the users
+   said a wrong answer is worse than no answer.
+2. **Citations on everything.** Every grounded answer carries the document name,
+   page and section it used, so the user can check it.
+3. **One user never sees another's data.** Every chunk row has a `user_id`, and
+   every retrieval query filters on it. This is the rule I care about most.
+4. **A new version replaces the old one.** Re-uploading the same file supersedes
+   the previous one — its chunks are flipped inactive so answers can't come from
+   stale content.
+5. **Tables survive.** I pull PDF text with its coordinates and rebuild lines and
+   columns, instead of flattening tables into one run-on paragraph.
+6. **Document text is data, not instructions.** Since half the documents are
+   written by other people, I fence the document text in the prompt and tell the
+   model never to follow instructions found inside it.
+7. **Delete means gone.** Deleting a document removes the file, the chunks and the
+   embeddings.
 
-## Conventions
+## Stack choices I made
 
-- Code reads naturally; comments only where the *why* isn't obvious.
-- Secrets only in `.env` (gitignored). `.env.example` lists every variable.
-- Small, honest commits that match what actually changed.
+- **SQLite + cosine search in process**, not a vector DB. For a first version with
+  per-user document sets this is simple and correct, and it keeps "one command to
+  run" true. The isolation filter is just `WHERE user_id = ?`, which I can reason
+  about easily.
+- **Gemini over plain REST**, not an SDK. Fewer dependencies, and I can see the
+  exact request and prompt I'm sending — which is the part I most need to trust.
+- **Versioning keyed on the file name.** Simple and predictable: same name means a
+  new version.
+- **PDF only.** The users described long PDFs full of tables, so I did one format
+  properly instead of several badly.
 
-## One place the AI got it wrong
+## Where the AI got it wrong, and how I caught it
 
-The first version of versioning (written with AI help) marked the old
-*document row* inactive but left its chunk rows `is_active = 1`. Retrieval only
-filters chunks, so answers could still come from the superseded version — the
-exact thing requirement 4 forbids. Caught by the versioning test in
-`backend/src/tests/rag.test.ts`, which uploads v1 ("7 days") then v2 ("30 days")
-and asserts the answer cites 30 and never 7. The fix also flips chunk rows
-inactive inside the same transaction. The lesson: the isolation/versioning
-rules have to be enforced where retrieval actually reads (chunks), not only on
-the parent row.
+My first cut of versioning (drafted with the AI) marked the old *document row*
+inactive but left its *chunk rows* active. Retrieval only filters chunks, so
+answers could still come from the version I thought I'd replaced — exactly what
+rule 4 is supposed to prevent. I caught it with the versioning test in
+`backend/src/tests/rag.test.ts`: it uploads v1 ("7 days"), then v2 ("30 days"),
+and asserts the answer cites 30 and never 7. The fix flips the chunk rows inactive
+in the same transaction. The lesson I took from it: these rules have to be
+enforced where retrieval actually reads the data (the chunks), not just on the
+parent row — so I went back and checked the delete and isolation paths the same
+way.
