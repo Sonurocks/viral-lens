@@ -15,8 +15,8 @@ const credentials = z.object({
 function setCookie(res: Response, token: string) {
   res.cookie("token", token, {
     httpOnly: true,
-    secure: config.isProd,
-    sameSite: config.isProd ? "none" : "lax",
+    secure: config.cookieSecure,
+    sameSite: config.cookieSecure ? "none" : "lax",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }

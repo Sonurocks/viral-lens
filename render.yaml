@@ -24,6 +24,10 @@ services:
         generateValue: true
       - key: CORS_ORIGIN
         sync: false
+      # Frontend (Vercel) and API (Render) are on different https domains, so the
+      # auth cookie must be Secure + SameSite=None to be sent cross-site.
+      - key: COOKIE_SECURE
+        value: "true"
       - key: GEMINI_EMBED_MODEL
         value: gemini-embedding-001
       - key: GEMINI_CHAT_MODEL
