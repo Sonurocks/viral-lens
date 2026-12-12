@@ -16,8 +16,8 @@ export const config = {
   jwtSecret: required("JWT_SECRET"),
   gemini: {
     apiKey: required("GEMINI_API_KEY"),
-    embedModel: process.env.GEMINI_EMBED_MODEL ?? "text-embedding-004",
-    chatModel: process.env.GEMINI_CHAT_MODEL ?? "gemini-2.0-flash",
+    embedModel: process.env.GEMINI_EMBED_MODEL ?? "gemini-embedding-001",
+    chatModel: process.env.GEMINI_CHAT_MODEL ?? "gemini-flash-latest",
   },
   dataDir,
   dbPath: path.join(dataDir, "viral-lens.db"),
