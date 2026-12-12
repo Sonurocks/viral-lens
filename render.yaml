@@ -22,7 +22,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ORIGIN
-        sync: false
+        value: https://viral-lens-seven.vercel.app
       # Frontend (Vercel) and API (Render) are on different https domains, so the
       # auth cookie must be Secure + SameSite=None to be sent cross-site.
       - key: COOKIE_SECURE
