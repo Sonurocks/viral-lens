@@ -1,8 +1,12 @@
 import { Router } from "express";
 import multer from "multer";
-import { asyncHandler } from "../lib/async-handler";
 import { requireAuth } from "../middleware/auth";
-import { deleteDocument, ingestDocument, listDocuments } from "../services/document.service";
+import {
+  createDocument,
+  deleteDocument,
+  listDocuments,
+  processDocument,
+} from "../services/document.service";
 
 export const documentRouter = Router();
 
@@ -21,14 +25,16 @@ documentRouter.get("/", (req, res) => {
   res.json({ documents: listDocuments(req.user!.id) });
 });
 
-documentRouter.post("/", upload.single("file"), asyncHandler(async (req, res) => {
+documentRouter.post("/", upload.single("file"), (req, res) => {
   if (!req.file) {
     res.status(400).json({ error: "Upload a PDF file" });
     return;
   }
-  const doc = await ingestDocument(req.user!.id, req.file.originalname, req.file.buffer);
+  const userId = req.user!.id;
+  const doc = createDocument(userId, req.file.originalname, req.file.buffer);
+  void processDocument(userId, doc.id, req.file.buffer);
   res.status(201).json({ document: doc });
-}));
+});
 
 documentRouter.delete("/:id", (req, res) => {
   const ok = deleteDocument(req.user!.id, req.params.id);

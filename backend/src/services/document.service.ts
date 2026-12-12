@@ -63,11 +63,7 @@ function supersedePrevious(userId: string, name: string): number {
   return nextVersion;
 }
 
-export async function ingestDocument(
-  userId: string,
-  originalName: string,
-  buffer: Buffer,
-): Promise<DocumentView> {
+export function createDocument(userId: string, originalName: string, buffer: Buffer): DocumentView {
   const name = originalName.trim();
   const version = supersedePrevious(userId, name);
 
@@ -92,6 +88,10 @@ export async function ingestDocument(
      VALUES (@id, @user_id, @name, @version, @is_active, @file_path, @page_count, @status, @error, @created_at)`,
   ).run(doc);
 
+  return toView(doc);
+}
+
+export async function processDocument(userId: string, docId: string, buffer: Buffer): Promise<void> {
   try {
     const pages = await extractPdf(buffer);
     const chunks = chunkPages(pages);
@@ -125,8 +125,16 @@ export async function ingestDocument(
     const message = err instanceof Error ? err.message : "Processing failed";
     db.prepare("UPDATE documents SET status = 'failed', error = ? WHERE id = ?").run(message, docId);
   }
+}
 
-  return toView(getDocument(userId, docId)!);
+export async function ingestDocument(
+  userId: string,
+  originalName: string,
+  buffer: Buffer,
+): Promise<DocumentView> {
+  const doc = createDocument(userId, originalName, buffer);
+  await processDocument(userId, doc.id, buffer);
+  return toView(getDocument(userId, doc.id)!);
 }
 
 export function deleteDocument(userId: string, docId: string): boolean {
@@ -141,7 +149,7 @@ export function deleteDocument(userId: string, docId: string): boolean {
   try {
     if (fs.existsSync(doc.file_path)) fs.unlinkSync(doc.file_path);
   } catch {
-
+    //
   }
   return true;
 }

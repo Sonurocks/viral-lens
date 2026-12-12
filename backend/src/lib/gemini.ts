@@ -2,12 +2,27 @@ import { config } from "../config";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
 
-async function callGemini(path: string, body: unknown): Promise<any> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function parseRetryMs(text: string): number | null {
+  const m = text.match(/"retryDelay":\s*"(\d+)s"/);
+  return m ? Number(m[1]) * 1000 : null;
+}
+
+async function callGemini(path: string, body: unknown, attempt = 0): Promise<any> {
   const res = await fetch(`${BASE}/${path}?key=${config.gemini.apiKey}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+
+  if ((res.status === 429 || res.status === 503) && attempt < 6) {
+    const text = await res.text();
+    const waitMs = parseRetryMs(text) ?? Math.min(60000, 2000 * 2 ** attempt);
+    await sleep(waitMs + 500);
+    return callGemini(path, body, attempt + 1);
+  }
+
   if (!res.ok) {
     const text = await res.text();
     throw new Error(`Gemini ${path} failed (${res.status}): ${text.slice(0, 500)}`);
