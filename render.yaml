@@ -25,6 +25,6 @@ services:
       - key: CORS_ORIGIN
         sync: false
       - key: GEMINI_EMBED_MODEL
-        value: text-embedding-004
+        value: gemini-embedding-001
       - key: GEMINI_CHAT_MODEL
-        value: gemini-2.0-flash
+        value: gemini-flash-latest
