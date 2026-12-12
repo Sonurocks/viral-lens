@@ -33,14 +33,14 @@ vi.mock("../lib/pdf", () => ({
   }),
 }));
 
-let docService: typeof import("../services/document.service");
-let ragService: typeof import("../services/rag.service");
-let authService: typeof import("../services/auth.service");
+let docService: typeof import("../services/document.service.js");
+let ragService: typeof import("../services/rag.service.js");
+let authService: typeof import("../services/auth.service.js");
 
 beforeAll(async () => {
-  docService = await import("../services/document.service");
-  ragService = await import("../services/rag.service");
-  authService = await import("../services/auth.service");
+  docService = await import("../services/document.service.js");
+  ragService = await import("../services/rag.service.js");
+  authService = await import("../services/auth.service.js");
 });
 
 async function freshUser(email: string) {
@@ -113,7 +113,7 @@ describe("refuses when nothing relevant", () => {
 
 afterAll(async () => {
 
-  const { db } = await import("../db");
+  const { db } = await import("../db.js");
   db.close();
   try {
     fs.rmSync(tmpDir, { recursive: true, force: true });
