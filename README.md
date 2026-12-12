@@ -10,7 +10,9 @@ generation (RAG); no off-the-shelf "chat with docs" product or template.
 ## How to run it
 
 You need a free **Gemini API key** from <https://aistudio.google.com/app/apikey>.
-One key covers both chat and embeddings.
+One key covers both chat and embeddings. On the free tier, embeddings are rate
+limited (100/min), so a very long PDF indexes slowly (it retries automatically)
+— a short PDF is best for a quick try.
 
 ### Option A — one command (Docker)
 
@@ -60,7 +62,11 @@ dumping raw text, we read each text item's x/y position, group items into lines,
 and insert column separators where there are wide horizontal gaps — so tables
 keep their shape. Each page is split into overlapping ~1200-char chunks, each
 tagged with its page number and nearest heading (for citations). Chunks are
-embedded in batches and stored in SQLite with the owner's `user_id`.
+embedded in batches and stored in SQLite with the owner's `user_id`. Processing
+runs in the background: the upload returns immediately as `processing`, and the
+UI polls until it is `ready` or `failed`. Embedding calls retry with backoff on
+rate limits (429), so a long PDF on a free-tier key indexes slowly instead of
+failing.
 
 **Retrieval.** A question is embedded, then scored against the user's active
 chunks with cosine similarity. We take the top 6. If the best score is below a
@@ -116,6 +122,9 @@ Tests for isolation, versioning, delete, and refusal: `backend/src/tests/rag.tes
 - **Re-ranking / hybrid keyword+vector search.** Single-stage vector retrieval is
   enough to demonstrate grounding; re-ranking is the obvious next quality lever.
 - **Rate limiting / quotas.** Needed before real exposure; noted as a risk.
+- **A durable job queue.** Ingestion runs in-process and retries rate limits, but
+  a server restart mid-processing leaves a document stuck in `processing`. A real
+  queue (BullMQ / a worker) is the next step for reliability at scale.
 
 ## Biggest risks
 
