@@ -9,15 +9,14 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    disk:
-      name: data
-      mountPath: /data
-      sizeGB: 1
+    # Free plan has no persistent disk, so data lives on the container's
+    # ephemeral filesystem and resets on redeploy/spin-down. Add a paid disk
+    # (mountPath /data + DATA_DIR=/data) for persistence.
     envVars:
       - key: NODE_ENV
         value: production
       - key: DATA_DIR
-        value: /data
+        value: ./data
       - key: GEMINI_API_KEY
         sync: false
       - key: JWT_SECRET
