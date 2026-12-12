@@ -16,6 +16,9 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - DATA_DIR=/data
       - CORS_ORIGIN=http://localhost:3000
+      # Local run is over http://localhost, so cookies must not be Secure.
+      # Set to true only when the app is served over https on a different domain.
+      - COOKIE_SECURE=false
     volumes:
       - api-data:/data
 

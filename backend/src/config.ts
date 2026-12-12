@@ -14,6 +14,7 @@ export const config = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   isProd: process.env.NODE_ENV === "production",
   jwtSecret: required("JWT_SECRET"),
+  cookieSecure: process.env.COOKIE_SECURE === "true",
   gemini: {
     apiKey: required("GEMINI_API_KEY"),
     embedModel: process.env.GEMINI_EMBED_MODEL ?? "gemini-embedding-001",
