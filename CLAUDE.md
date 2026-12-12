@@ -68,3 +68,15 @@ in the same transaction. The lesson I took from it: these rules have to be
 enforced where retrieval actually reads the data (the chunks), not just on the
 parent row — so I went back and checked the delete and isolation paths the same
 way.
+
+Two more problems only showed up when I ran it for real against the live API,
+not in the unit tests (which stub the model):
+
+- The AI had defaulted the model names to `text-embedding-004` and
+  `gemini-2.0-flash`. Those return 404 on a freshly created key — the current
+  models are `gemini-embedding-001` and `gemini-flash-latest`. I only found this
+  by uploading a real PDF and watching it fail. Lesson: stubbed tests prove my
+  logic, not my integration — I have to exercise the real API too.
+- On the free tier, embeddings are capped at 100 per minute, so a long PDF failed
+  with a 429. I made ingestion run in the background and retry on 429/503 with the
+  server's own `retryDelay`, so a big document indexes slowly instead of failing.
