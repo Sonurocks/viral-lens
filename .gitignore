@@ -6,8 +6,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 
-.env
-.env.*
 !.env.example
 
 uploads/
@@ -18,3 +16,4 @@ data/
 *.log
 .DS_Store
 .vercel
+config.bat
